@@ -1,0 +1,49 @@
+# Virtual environment Python
+.venv/
+venv/
+env/
+build_venv/
+
+# Cache dan artefak Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+*.egg-info/
+.eggs/
+
+# Hasil build dan installer
+build/
+dist/
+installer_output/
+*.spec
+*.exe
+*.msi
+*.aex
+
+# Log dan file sementara
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+~$*
+
+# File editor dan sistem operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Output aplikasi
+exports/
+reports/
+recordings/
