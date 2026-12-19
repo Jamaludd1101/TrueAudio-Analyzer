@@ -1,0 +1,34 @@
+# Konteks Proyek: TrueAudio Analyzer (v1.0.0)
+
+## 1. Gambaran Umum
+Aplikasi desktop Windows berbasis **Python 3.9+ & PyQt6** untuk menganalisis kualitas audio dan mendeteksi file *fake lossless* (mirip *Fakin' The Funk?*).
+- **Tema UI:** Dark mode (`#121417` background utama, `#1A1D24` kartu/panel, `#2A2F3A` border, `#F3F4F6` teks utama, `#9CA3AF` teks sekunder).
+- **Warna semantik:** Emerald `#10B981` (`GENUINE`), Crimson `#EF4444` (`FAKE`), Amber `#F59E0B` (`WARNING`), Purple `#A855F7` (`CORRUPTED`).
+- **Bahasa antarmuka:** Dwibahasa penuh **English & Bahasa Indonesia** (wajib jaga paritas kunci di `utils/i18n.py`, saat ini 196 kunci seimbang).
+
+## 2. Struktur Folder
+- `main.py` — Entry point aplikasi, inisialisasi `QApplication`, dan ikon jendela via `get_resource_path("assets/icon.ico")`.
+- `core/analyzer.py` — Mesin DSP streaming *full-duration* (`soundfile.blocks` / pipe `ffmpeg` `float32le` dengan `CREATE_NO_WINDOW` di Windows), ekstraksi metadata (`mutagen`), `bits_per_sample`, `DR`, `True Peak (dBFS)`, dan cutoff frekuensi (`Welch PSD`).
+- `core/spectrogram.py` — Kanvas spektrogram interaktif (`matplotlib` `FigureCanvasQTAgg`), cache LRU(3), margin anti-clipping (`kHz` / `Time`), helper `get_peak_energy_time_sec()`, dan pemisahan komputasi dari rendering (`has_cached`, `store_cache`, `render_precomputed`).
+- `core/worker.py` — `BatchScanManager` dengan antrean terbatas (`deque`), pembatalan batch aman (`_batch_id`), dan perlindungan `except BaseException`.
+- `ui/main_window.py` — Jendela utama: tabel 9 kolom tanpa checkbox (pure `ExtendedSelection` via `selectedRows()`), filter status pill, pencarian teks/**regex (`.*`)**, filter rentang cutoff (`<16`, `16–20`, `20–22`, `>22 kHz`), debounce seleksi **100 ms** (`_selection_timer`), render spektrogram async di `QThreadPool` (`_SpectrogramTask`), `TrackInspector` (verdict dinamis EN/ID, path + tooltip + `Buka Folder`/`Salin`, tombol pratinjau cepat **Lompat 0:30** & **Energi Puncak**), serta simpan/pulihkan `window_geometry` dan splitter lewat `QSettings`.
+- `ui/modals.py` — `SettingsDialog` bergaya kartu gelap Windows 11 (stepper `−/+` CPU threads 1–4 + rekomendasi, clamping maksimal 90% layar, tombol **Reset Default** dengan notifikasi hijau, tombol *Browse* kontras `#262C38`), `ScanSummaryDialog`, `OrganizeByStatusDialog`, `ExportDialog`, `ABComparisonDialog`, `ShortcutsDialog`, plus helper `style_combo_popup()` dan `chevron_icon_url()`.
+- `ui/chevron_down.svg` — Ikon panah dropdown SVG agar tidak tampil kotak di Windows QSS.
+- `utils/i18n.py` — Kamus EN/ID + fungsi `tr(language, key, **kwargs)`.
+- `utils/file_ops.py` — Operasi file: `send2trash`, `delete_permanently`, `organize_by_status`, ekspor PDF/CSV/JSON/HTML/M3U (`reportlab`).
+- `utils/paths.py` — Helper path aman untuk mode dev & PyInstaller (`get_base_dir()`, `get_resource_path()`, `get_ffmpeg_executable()` yang memprioritaskan `bin/ffmpeg.exe`).
+- `assets/` — `icon.png` (1024×1024 transparan) dan `icon.ico` (7 ukuran: 16–256 px).
+- `build_exe.bat` & `installer_script.iss` — Skrip build PyInstaller `--onedir --windowed` (CRLF murni, `build_venv` bersih) dan Inno Setup (`TrueAudioAnalyzer_Setup_v1.0.0.exe`).
+
+## 3. Build & Packaging Windows
+- `build_exe.bat` otomatis memakai `build_venv` bersih + `--exclude-module` modul berat yang tidak terpakai + `--hidden-import scipy.signal`, `scipy.fft`, `reportlab.platypus` + `--collect-all soundfile` & `send2trash`.
+- Ukuran hasil build `dist\TrueAudioAnalyzer` saat ini **494,8 MB** (sudah termasuk `bin\ffmpeg.exe`, turun dari 934 MB).
+- `installer_script.iss` sudah menyertakan `SetupIconFile`, `UninstallDisplayIcon={app}\{#MyAppExeName}`, `UninstallDisplayName`, dan kompresi `lzma2/max`.
+
+## 4. Aturan Wajib Saat Menambah Fitur Baru
+1. **Jangan memuat seluruh file audio ke RAM** — tetap gunakan streaming chunk di `core/analyzer.py`.
+2. **Jangan menjalankan komputasi berat / `player.setSource()` langsung di event klik GUI** — pertahankan debounce dan thread pool.
+3. **Setiap teks UI/tooltip/dialog baru** wajib ditambahkan ke **English** dan **Bahasa Indonesia** di `utils/i18n.py`.
+4. **Semua path aset & binary** wajib lewat `get_resource_path()` / `get_ffmpeg_executable()` agar tetap jalan setelah di-build ke `.exe`.
+5. **Di `build_exe.bat`:** jangan tambahkan `--exclude-module unittest` (dibutuhkan `scipy.signal` → `numpy.testing`), jangan taruh tanda kurung `()` di dalam teks `echo` pada blok `if (...)`, dan selalu simpan `.bat`/`.iss` dengan line ending **CRLF**.
+6. **Gunakan `style_combo_popup(combo, min_width=..., max_width=...)`** untuk setiap `QComboBox` baru agar popup tidak transparan dan teks tidak terpotong.
