@@ -119,12 +119,3 @@ build_exe.bat           Skrip build PyInstaller
 installer_script.iss    Konfigurasi installer Inno Setup
 ```
 
-## Folder yang Tidak Perlu Diupload
-
-Folder dan file build, cache, environment, serta binary tidak disertakan pada
-GitHub melalui `.gitignore`, antara lain:
-
-- `.venv/` dan `build_venv/`
-- `__pycache__/`, `.pytest_cache/`, dan cache Python lainnya
-- `build/`, `dist/`, dan `installer_output/`
-- File `*.exe`, `*.msi`, `*.spec`, dan file log
